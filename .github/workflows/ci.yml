@@ -1,0 +1,32 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.12", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install
+        run: python --version
+      - name: Tests
+        run: python -m unittest discover -s tests -t .
+      - name: Demo
+        shell: bash
+        run: |
+          python tools/gen_samples.py
+          python -m l5x_diff diff samples/line_v1.L5X samples/line_v1_reformatted.L5X
+      - name: Summary (exit 1 is the expected result)
+        shell: bash
+        run: python -m l5x_diff summary samples/line_v1.L5X samples/line_v2.L5X --format json || test $? -eq 1
